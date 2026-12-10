@@ -1,0 +1,591 @@
+{
+  "info": {
+    "name": "BL Poonam Hotel - Multi-Branch POS API",
+    "_postman_id": "b1a7f2c0-7d1e-4b3a-9c5e-202612030001",
+    "description": "Complete Postman collection for BL Poonam Hotel Multi-Branch POS & Global Driver Management System (Sikar, Ranoli, Gokulpura). Automatically chains OTPs, tokens, branch IDs, driver IDs, and entry IDs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "ownerToken", "value": "" },
+    { "key": "ranoliToken", "value": "" },
+    { "key": "gokulpuraToken", "value": "" },
+    { "key": "otpSessionId", "value": "" },
+    { "key": "devOtp", "value": "" },
+    { "key": "sikarBranchId", "value": "" },
+    { "key": "ranoliBranchId", "value": "" },
+    { "key": "gokulpuraBranchId", "value": "" },
+    { "key": "driverId", "value": "" },
+    { "key": "driverMobile", "value": "9829011223" },
+    { "key": "entryId", "value": "" },
+    { "key": "quickEntryId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Health & Branches",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Get All Branches (Sikar, Ranoli, Gokulpura)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const branches = pm.response.json().data || [];",
+                  "pm.test('Has 3 branches', () => pm.expect(branches.length).to.be.at.least(3));",
+                  "branches.forEach(b => {",
+                  "  if (b.name === 'Sikar') pm.collectionVariables.set('sikarBranchId', b._id);",
+                  "  if (b.name === 'Ranoli') pm.collectionVariables.set('ranoliBranchId', b._id);",
+                  "  if (b.name === 'Gokulpura') pm.collectionVariables.set('gokulpuraBranchId', b._id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/branches"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Authentication & Security",
+      "item": [
+        {
+          "name": "Owner Login (Sikar - Direct Password)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json().data;",
+                  "pm.collectionVariables.set('ownerToken', data.token);",
+                  "pm.test('JWT claims verified', () => {",
+                  "  pm.expect(data.user.role).to.eql('OWNER');",
+                  "  pm.expect(data.user.branchName).to.eql('Sikar');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobile\": \"7740938053\",\n  \"password\": \"pintu@2003\",\n  \"role\": \"OWNER\",\n  \"branchName\": \"Sikar\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Staff Login (Ranoli - Direct Password + Unique Staff Mobile)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json().data;",
+                  "pm.collectionVariables.set('ranoliToken', data.token);",
+                  "pm.test('Staff claims verified', () => {",
+                  "  pm.expect(data.user.role).to.eql('STAFF');",
+                  "  pm.expect(data.user.branchName).to.eql('Ranoli');",
+                  "  pm.expect(data.user.staffName).to.eql('Ramesh Sharma');",
+                  "  pm.expect(data.user.staffMobile).to.eql('9829011122');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobile\": \"7740938054\",\n  \"password\": \"pintusikar@2002\",\n  \"role\": \"STAFF\",\n  \"staffName\": \"Ramesh Sharma\",\n  \"staffMobile\": \"9829011122\",\n  \"branchName\": \"Ranoli\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Invalid Login - Staff Without Staff Name (Expect 422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Rejected with 422', () => pm.response.to.have.status(422));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobile\": \"7740938054\",\n  \"role\": \"STAFF\",\n  \"branchName\": \"Sikar\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Invalid Login - Wrong Mobile (Expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Rejected with 401', () => pm.response.to.have.status(401));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobile\": \"9999999999\",\n  \"role\": \"OWNER\",\n  \"branchName\": \"Sikar\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Get Authenticated User (/auth/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Unauthorized Access Without Token (Expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Unauthorized 401', () => pm.response.to.have.status(401));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/drivers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Global Driver Management",
+      "item": [
+        {
+          "name": "Add Global Driver (From Sikar Owner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Created 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set('driverId', d._id);",
+                  "pm.test('Serial generated and car uppercase', () => {",
+                  "  pm.expect(d.serialNumber).to.be.a('number');",
+                  "  pm.expect(d.carNumber).to.eql('RJ23TA1234');",
+                  "  pm.expect(d.createdFromBranchName).to.eql('Sikar');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"  Rahul Choudhary  \",\n  \"mobile\": \"{{driverMobile}}\",\n  \"carNumber\": \"rj23ta1234\",\n  \"serialNumber\": 999999\n}"
+            },
+            "url": "{{baseUrl}}/drivers"
+          }
+        },
+        {
+          "name": "Duplicate Mobile Validation (Expect 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Conflict 409', () => pm.response.to.have.status(409));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ranoliToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplicate Driver\",\n  \"mobile\": \"{{driverMobile}}\",\n  \"carNumber\": \"RJ14AB0001\"\n}"
+            },
+            "url": "{{baseUrl}}/drivers"
+          }
+        },
+        {
+          "name": "Verify Global Driver Visible From Ranoli Branch",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json().data;",
+                  "const found = list.some(d => d._id === pm.collectionVariables.get('driverId'));",
+                  "pm.test('Sikar driver is visible in Ranoli', () => pm.expect(found).to.be.true);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ranoliToken}}" }],
+            "url": "{{baseUrl}}/drivers?page=1&limit=20&search={{driverMobile}}"
+          }
+        },
+        {
+          "name": "Last 1 Hour Drivers (GET /drivers/recent?minutes=60)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ranoliToken}}" }],
+            "url": "{{baseUrl}}/drivers/recent?minutes=60"
+          }
+        },
+        {
+          "name": "Get Driver Profile & Cross-Branch Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/drivers/{{driverId}}"
+          }
+        },
+        {
+          "name": "Update Global Driver",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rahul Choudhary Updated\",\n  \"carNumber\": \"rj23ta5678\"\n}"
+            },
+            "url": "{{baseUrl}}/drivers/{{driverId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Driver Entries (Normal & Quick)",
+      "item": [
+        {
+          "name": "Create Normal Entry (Sikar)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Created 201', () => pm.response.to.have.status(201));",
+                  "const e = pm.response.json().data;",
+                  "pm.collectionVariables.set('entryId', e._id);",
+                  "pm.test('Branch locked to Sikar', () => pm.expect(e.branchName).to.eql('Sikar'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"driverId\": \"{{driverId}}\",\n  \"partyAmount\": 5000,\n  \"commissionAmount\": 500,\n  \"cashAmount\": 3000,\n  \"onlineAmount\": 2000,\n  \"notes\": \"Sikar group booking\"\n}"
+            },
+            "url": "{{baseUrl}}/driver-entries"
+          }
+        },
+        {
+          "name": "Create Normal Entry for Same Driver (Ranoli)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ranoliToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"driverId\": \"{{driverId}}\",\n  \"partyAmount\": 3000,\n  \"commissionAmount\": 300,\n  \"cashAmount\": 1000,\n  \"onlineAmount\": 2000,\n  \"notes\": \"Ranoli lunch party\"\n}"
+            },
+            "url": "{{baseUrl}}/driver-entries"
+          }
+        },
+        {
+          "name": "Invalid Entry - Payment Split Mismatch (Expect 422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Rejected 422', () => pm.response.to.have.status(422));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ranoliToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"driverId\": \"{{driverId}}\",\n  \"partyAmount\": 5000,\n  \"commissionAmount\": 500,\n  \"cashAmount\": 1000,\n  \"onlineAmount\": 1000\n}"
+            },
+            "url": "{{baseUrl}}/driver-entries"
+          }
+        },
+        {
+          "name": "Branch Tampering Attempt (Expect 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Forbidden 403', () => pm.response.to.have.status(403));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ranoliToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"driverId\": \"{{driverId}}\",\n  \"branchId\": \"{{sikarBranchId}}\",\n  \"partyAmount\": 1000,\n  \"commissionAmount\": 100,\n  \"cashAmount\": 1000,\n  \"onlineAmount\": 0\n}"
+            },
+            "url": "{{baseUrl}}/driver-entries"
+          }
+        },
+        {
+          "name": "Create Quick Entry (Ranoli - Zero Amounts)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Created 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set('quickEntryId', d.entry._id);",
+                  "pm.test('Quick Entry zero amounts', () => {",
+                  "  pm.expect(d.entry.entryType).to.eql('QUICK');",
+                  "  pm.expect(d.entry.partyAmount).to.eql(0);",
+                  "  pm.expect(d.alreadyExists).to.be.false;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ranoliToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"driverId\": \"{{driverId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/driver-entries/quick"
+          }
+        },
+        {
+          "name": "Duplicate Quick Entry Prevention (Same Day/Branch Returns Existing)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Returns existing quick entry', () => {",
+                  "  pm.expect(d.alreadyExists).to.be.true;",
+                  "  pm.expect(d.entry._id).to.eql(pm.collectionVariables.get('quickEntryId'));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ranoliToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"driverId\": \"{{driverId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/driver-entries/quick"
+          }
+        },
+        {
+          "name": "Get Driver Entry History Across All Branches",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/driver-entries/driver/{{driverId}}?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Update Quick Entry Amounts Later",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ranoliToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"partyAmount\": 2500,\n  \"commissionAmount\": 250,\n  \"cashAmount\": 1500,\n  \"onlineAmount\": 1000,\n  \"notes\": \"Settled quick visit\"\n}"
+            },
+            "url": "{{baseUrl}}/driver-entries/{{quickEntryId}}"
+          }
+        },
+        {
+          "name": "Delete Quick Entry",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ranoliToken}}" }],
+            "url": "{{baseUrl}}/driver-entries/{{quickEntryId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Dashboard, Reports & Excel Export",
+      "item": [
+        {
+          "name": "Dashboard Stats (Owner Consolidated)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/dashboard/stats"
+          }
+        },
+        {
+          "name": "Dashboard Stats (Ranoli Staff Scoped)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ranoliToken}}" }],
+            "url": "{{baseUrl}}/dashboard/stats"
+          }
+        },
+        {
+          "name": "Staff Accessing Other Branch Dashboard (Expect 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Forbidden 403', () => pm.response.to.have.status(403));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ranoliToken}}" }],
+            "url": "{{baseUrl}}/dashboard/stats?branchId={{sikarBranchId}}"
+          }
+        },
+        {
+          "name": "Driver Report",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/reports/driver"
+          }
+        },
+        {
+          "name": "Branch Report",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/reports/branch"
+          }
+        },
+        {
+          "name": "Entries Report (JSON)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/reports/entries?format=json"
+          }
+        },
+        {
+          "name": "Entries Report (Excel Download)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/reports/entries?format=excel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Cleanup & Logout",
+      "item": [
+        {
+          "name": "Delete Test Driver (Owner Cascade)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/drivers/{{driverId}}"
+          }
+        },
+        {
+          "name": "Owner Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    }
+  ]
+}
