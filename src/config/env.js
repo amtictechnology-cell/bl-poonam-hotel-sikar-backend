@@ -3,12 +3,22 @@ const dotenv = require('dotenv');
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
+const DEFAULT_CORS_ORIGINS = [
+  'https://blpoonmhotelandrestorent.netlify.app',
+  'https://blpoonamhotelsikar.duckdns.org',
+  'http://localhost:4200',
+  'http://127.0.0.1:4200',
+];
+
 const parseOrigins = (raw) => {
-  if (!raw || raw.trim() === '*') return ['*'];
-  return raw
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  if (raw && raw.trim() === '*') return ['*'];
+  const configured = raw
+    ? raw
+        .split(',')
+        .map((origin) => origin.trim().replace(/\/+$/, ''))
+        .filter(Boolean)
+    : [];
+  return Array.from(new Set([...DEFAULT_CORS_ORIGINS, ...configured]));
 };
 
 const env = {
@@ -45,7 +55,7 @@ const env = {
     branches: parseInt(process.env.CACHE_TTL_BRANCHES || '300', 10),
   },
 
-  corsOrigins: parseOrigins(process.env.CORS_ORIGINS || 'http://localhost:4200,http://127.0.0.1:4200'),
+  corsOrigins: parseOrigins(process.env.CORS_ORIGINS),
 };
 
 module.exports = env;
