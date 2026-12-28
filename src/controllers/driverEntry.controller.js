@@ -13,6 +13,7 @@ const { getNextSequenceValue } = require('../services/counter.service');
 const cacheService = require('../services/cache.service');
 const { recordAudit } = require('../services/audit.service');
 const { emitDriverEntryEvent, emitDashboardUpdated } = require('../services/socket.service');
+const { sendDriverEntryNotification } = require('../services/pushNotification.service');
 const { buildEntriesExcelBuffer } = require('../utils/excelExporter');
 
 const ensureBranchNotOverridden = (req) => {
@@ -136,6 +137,7 @@ const createEntry = asyncHandler(async (req, res) => {
     branchId: req.user.branchId,
     driverId: String(driverId),
   });
+  void sendDriverEntryNotification(driverId, createdResult);
 
   return ApiResponse.send(res, 201, 'Driver entry created successfully.', createdResult);
 });
@@ -298,6 +300,7 @@ const createQuickEntry = asyncHandler(async (req, res) => {
     branchId: req.user.branchId,
     driverId: String(driverId),
   });
+  void sendDriverEntryNotification(driverId, populated);
 
   return ApiResponse.send(res, 201, 'Quick Entry created successfully.', {
     entry: populated,

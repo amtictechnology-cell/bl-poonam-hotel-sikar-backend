@@ -63,6 +63,10 @@ const driverSchema = new mongoose.Schema(
       trim: true,
       default: undefined,
     },
+    pushTokens: {
+      type: [String],
+      default: [],
+    },
   },
   {
     timestamps: true,

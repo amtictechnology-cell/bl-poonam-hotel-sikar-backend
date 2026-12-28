@@ -24,7 +24,19 @@ const driverOverviewValidator = [
   query('all').optional({ checkFalsy: true }).isIn(['true', 'false']).withMessage('all must be true or false.'),
 ];
 
+const driverPushTokenValidator = [
+  body('pushToken')
+    .trim()
+    .notEmpty()
+    .withMessage('pushToken is required.')
+    .isLength({ max: 200 })
+    .withMessage('pushToken is too long.')
+    .matches(/^Expo(nent)?PushToken\[[^\]]+\]$/)
+    .withMessage('Invalid Expo push token format.'),
+];
+
 module.exports = {
   driverLoginValidator,
   driverOverviewValidator,
+  driverPushTokenValidator,
 };

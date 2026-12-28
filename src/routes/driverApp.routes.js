@@ -6,6 +6,7 @@ const validateRequest = require('../middlewares/validate.middleware');
 const {
   driverLoginValidator,
   driverOverviewValidator,
+  driverPushTokenValidator,
 } = require('../validators/driverApp.validator');
 
 const router = express.Router();
@@ -22,6 +23,13 @@ router.use(authenticateDriver);
 
 router.get('/me', driverAppController.getDriverMe);
 router.post('/logout', driverAppController.logoutDriver);
+router.post(
+  '/push-token',
+  driverPushTokenValidator,
+  validateRequest,
+  driverAppController.registerPushToken
+);
+router.delete('/push-token', driverAppController.unregisterPushToken);
 router.get(
   '/overview',
   driverOverviewValidator,

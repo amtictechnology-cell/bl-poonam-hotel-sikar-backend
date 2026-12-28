@@ -12,6 +12,7 @@ const { DRIVER_ROLE, ENTRY_TYPES } = require('../constants/hotel');
 const { getBusinessDateString, parseDateRangeBounds } = require('../utils/dateUtils');
 const { recordAudit } = require('../services/audit.service');
 const { revokeToken } = require('../services/tokenBlacklist.service');
+const { isValidExpoPushToken } = require('../services/pushNotification.service');
 const cacheService = require('../services/cache.service');
 const cacheKeys = require('../utils/cacheKeys');
 
@@ -357,6 +358,14 @@ const getDriverMe = asyncHandler(async (req, res) => {
 const logoutDriver = asyncHandler(async (req, res) => {
   await revokeToken(req.driver.jti, req.driver.exp);
 
+  const pushToken = req.body?.pushToken ? String(req.body.pushToken).trim() : '';
+  if (pushToken && isValidExpoPushToken(pushToken)) {
+    await Driver.updateOne(
+      { _id: req.driver.driverId },
+      { $pull: { pushTokens: pushToken } }
+    );
+  }
+
   void recordAudit({
     action: 'DRIVER_APP_LOGOUT',
     entityType: 'Driver',
@@ -386,9 +395,54 @@ const getDriverOverview = asyncHandler(async (req, res) => {
   return ApiResponse.send(res, 200, 'Driver overview fetched successfully.', data, meta);
 });
 
+/**
+ * POST /api/driver-app/push-token
+ * Registers an Expo push token for the authenticated driver's device.
+ * Detaches the same token from any other driver so shared devices only notify the active driver.
+ */
+const registerPushToken = asyncHandler(async (req, res) => {
+  const pushToken = String(req.body.pushToken || '').trim();
+  const driverId = req.driver.driverId;
+
+  await Promise.all([
+    Driver.updateMany(
+      { _id: { $ne: driverId }, pushTokens: pushToken },
+      { $pull: { pushTokens: pushToken } }
+    ),
+    Driver.updateOne(
+      { _id: driverId },
+      { $addToSet: { pushTokens: pushToken } }
+    ),
+  ]);
+
+  return ApiResponse.send(res, 200, 'Push token registered successfully.', {
+    registered: true,
+  });
+});
+
+/**
+ * DELETE /api/driver-app/push-token
+ * Unregisters an Expo push token from the authenticated driver.
+ */
+const unregisterPushToken = asyncHandler(async (req, res) => {
+  const pushToken = String(req.body?.pushToken || req.query?.pushToken || '').trim();
+  if (pushToken) {
+    await Driver.updateOne(
+      { _id: req.driver.driverId },
+      { $pull: { pushTokens: pushToken } }
+    );
+  }
+
+  return ApiResponse.send(res, 200, 'Push token removed successfully.', {
+    removed: Boolean(pushToken),
+  });
+});
+
 module.exports = {
   loginDriver,
   getDriverMe,
   logoutDriver,
   getDriverOverview,
+  registerPushToken,
+  unregisterPushToken,
 };
