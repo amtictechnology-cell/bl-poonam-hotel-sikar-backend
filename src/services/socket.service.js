@@ -4,8 +4,9 @@ const mongoose = require('mongoose');
 const env = require('../config/env');
 const User = require('../models/User');
 const Branch = require('../models/Branch');
+const Driver = require('../models/Driver');
 const StaffProfile = require('../models/StaffProfile');
-const { ROLES, SOCKET_EVENTS } = require('../constants/hotel');
+const { ROLES, DRIVER_ROLE, SOCKET_EVENTS } = require('../constants/hotel');
 const { isTokenRevoked } = require('./tokenBlacklist.service');
 
 let io = null;
@@ -46,6 +47,31 @@ const initSocket = (httpServer) => {
 
       if (await isTokenRevoked(decoded.jti)) {
         return next(new Error('Authentication error: Session has been logged out'));
+      }
+
+      if (decoded.role === DRIVER_ROLE) {
+        if (!decoded.driverId || !mongoose.Types.ObjectId.isValid(String(decoded.driverId))) {
+          return next(new Error('Authentication error: Invalid driver session'));
+        }
+        const driver = await Driver.findById(decoded.driverId)
+          .select('_id serialNumber name mobile')
+          .lean();
+        if (!driver) {
+          return next(new Error('Authentication error: Driver not found'));
+        }
+        socket.user = {
+          userId: String(driver._id),
+          driverId: String(driver._id),
+          serialNumber: driver.serialNumber,
+          mobile: driver.mobile,
+          role: DRIVER_ROLE,
+          staffName: driver.name,
+          staffMobile: '',
+          branchId: '',
+          branchName: '',
+          jti: decoded.jti,
+        };
+        return next();
       }
 
       const [user, branch] = await Promise.all([
@@ -103,7 +129,19 @@ const initSocket = (httpServer) => {
   });
 
   io.on('connection', (socket) => {
-    const { userId, role, branchId, branchName, staffName, staffMobile } = socket.user;
+    const { userId, driverId, role, branchId, branchName, staffName, staffMobile } = socket.user;
+
+    if (role === DRIVER_ROLE && driverId) {
+      socket.join(ROOMS.driverProfile(driverId));
+      socket.emit('socket:connected', {
+        driverId,
+        role,
+        name: staffName,
+        rooms: [ROOMS.driverProfile(driverId)],
+      });
+      socket.on('disconnect', () => {});
+      return;
+    }
 
     // Join hotel-wide room for global Driver synchronization + branch room for branch-scoped events
     socket.join(ROOMS.HOTEL_ALL);

@@ -6,7 +6,7 @@ const ApiError = require('../utils/ApiError');
 const ApiResponse = require('../utils/ApiResponse');
 const asyncHandler = require('../utils/asyncHandler');
 const cacheKeys = require('../utils/cacheKeys');
-const { COUNTERS, ENTRY_TYPES, ROLES, SOCKET_EVENTS } = require('../constants/hotel');
+const { COUNTERS, ENTRY_TYPES, FOOD_OPTIONS, ROLES, SOCKET_EVENTS } = require('../constants/hotel');
 const { runInTransaction } = require('../utils/transaction');
 const { getBusinessDateString, parseDateRangeBounds } = require('../utils/dateUtils');
 const { getNextSequenceValue } = require('../services/counter.service');
@@ -40,6 +40,9 @@ const createEntry = asyncHandler(async (req, res) => {
   const commissionAmount = Number(req.body.commissionAmount);
   const cashAmount = Number(req.body.cashAmount);
   const onlineAmount = Number(req.body.onlineAmount);
+  const rawFoodOption = req.body.foodOption ? String(req.body.foodOption).trim().toUpperCase() : '';
+  const foodOption =
+    rawFoodOption === FOOD_OPTIONS.FOOD ? FOOD_OPTIONS.FOOD : FOOD_OPTIONS.WITHOUT_FOOD;
   const rawDate = req.body.entryDate || req.body.date || new Date();
   const entryDate = new Date(rawDate);
 
@@ -87,6 +90,7 @@ const createEntry = asyncHandler(async (req, res) => {
           commissionAmount,
           cashAmount,
           onlineAmount,
+          foodOption,
           entryDate,
           businessDate,
           notes: notes ? String(notes).trim() : '',
@@ -111,6 +115,7 @@ const createEntry = asyncHandler(async (req, res) => {
         commissionAmount,
         cashAmount,
         onlineAmount,
+        foodOption,
         businessDate,
       },
       ipAddress: req.ip || '',
@@ -638,6 +643,11 @@ const updateEntry = asyncHandler(async (req, res) => {
   entry.commissionAmount = commissionAmount;
   entry.cashAmount = cashAmount;
   entry.onlineAmount = onlineAmount;
+  if (req.body.foodOption !== undefined && req.body.foodOption !== null && req.body.foodOption !== '') {
+    const rawFoodOption = String(req.body.foodOption).trim().toUpperCase();
+    entry.foodOption =
+      rawFoodOption === FOOD_OPTIONS.FOOD ? FOOD_OPTIONS.FOOD : FOOD_OPTIONS.WITHOUT_FOOD;
+  }
   if (req.body.notes !== undefined) {
     entry.notes = req.body.notes ? String(req.body.notes).trim() : '';
   }
@@ -661,6 +671,7 @@ const updateEntry = asyncHandler(async (req, res) => {
       commissionAmount,
       cashAmount,
       onlineAmount,
+      foodOption: entry.foodOption,
     },
     ipAddress: req.ip || '',
   });

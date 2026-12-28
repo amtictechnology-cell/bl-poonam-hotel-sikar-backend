@@ -11,6 +11,7 @@ const driverEntryRoutes = require('./driverEntry.routes');
 const dashboardRoutes = require('./dashboard.routes');
 const reportRoutes = require('./report.routes');
 const staffLoginRoutes = require('./staffLogin.routes');
+const driverAppRoutes = require('./driverApp.routes');
 
 const router = express.Router();
 
@@ -31,5 +32,6 @@ router.use('/driver-entries', driverEntryRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/reports', reportRoutes);
 router.use('/staff-logins', staffLoginRoutes);
+router.use('/driver-app', driverAppRoutes);
 
 module.exports = router;

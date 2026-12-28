@@ -1,5 +1,5 @@
 const { body, param, query } = require('express-validator');
-const { ENTRY_TYPES } = require('../constants/hotel');
+const { ENTRY_TYPES, FOOD_OPTIONS } = require('../constants/hotel');
 
 const validateNonNegativeAmount = (field) =>
   body(field)
@@ -34,6 +34,12 @@ const createEntryValidator = [
     }
     return true;
   }),
+
+  body('foodOption')
+    .optional({ nullable: true, checkFalsy: true })
+    .customSanitizer((val) => String(val).trim().toUpperCase())
+    .isIn([FOOD_OPTIONS.FOOD, FOOD_OPTIONS.WITHOUT_FOOD])
+    .withMessage('foodOption must be FOOD or WITHOUT_FOOD.'),
 
   body('entryDate')
     .optional({ nullable: true, checkFalsy: true })
@@ -102,6 +108,12 @@ const updateEntryValidator = [
     .isFloat({ min: 0 })
     .withMessage('onlineAmount must be a non-negative number.')
     .toFloat(),
+
+  body('foodOption')
+    .optional({ nullable: true, checkFalsy: true })
+    .customSanitizer((val) => String(val).trim().toUpperCase())
+    .isIn([FOOD_OPTIONS.FOOD, FOOD_OPTIONS.WITHOUT_FOOD])
+    .withMessage('foodOption must be FOOD or WITHOUT_FOOD.'),
 
   body('entryDate')
     .optional({ nullable: true, checkFalsy: true })

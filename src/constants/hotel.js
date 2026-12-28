@@ -4,9 +4,14 @@ module.exports = {
     OWNER: 'OWNER',
     STAFF: 'STAFF',
   },
+  DRIVER_ROLE: 'DRIVER',
   ENTRY_TYPES: {
     NORMAL: 'NORMAL',
     QUICK: 'QUICK',
+  },
+  FOOD_OPTIONS: {
+    FOOD: 'FOOD',
+    WITHOUT_FOOD: 'WITHOUT_FOOD',
   },
   COUNTERS: {
     DRIVER_GLOBAL_SEQUENCE: 'driver_global_sequence',
