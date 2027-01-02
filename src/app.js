@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -34,9 +35,9 @@ app.use(
 // Response compression
 app.use(compression());
 
-// Body parsers
-app.use(express.json({ limit: '1mb' }));
-app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+// Body parsers (5mb limit supports compressed offer card banner images)
+app.use(express.json({ limit: '5mb' }));
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
 // Express 5-safe MongoDB NoSQL injection protection
 app.use(sanitizeInputs);
@@ -57,6 +58,9 @@ app.get('/', (req, res) => {
     health: '/api/health',
   });
 });
+
+// Static serving for uploaded offer card videos (supports HTTP Range requests)
+app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 // Mount API v1 routes
 app.use('/api', apiRoutes);

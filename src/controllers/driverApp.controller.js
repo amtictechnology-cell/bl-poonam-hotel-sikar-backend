@@ -128,7 +128,7 @@ const formatDriverPayload = (driver) => ({
   createdAt: driver.createdAt,
 });
 
-const buildDriverOverviewPayload = async ({ driver, query = {} }) => {
+const buildDriverOverviewPayload = async ({ driver, query = {}, forceRefresh = false }) => {
   const driverObjectId = new mongoose.Types.ObjectId(String(driver._id));
   const todayBusinessDate = getBusinessDateString(new Date());
 
@@ -176,15 +176,17 @@ const buildDriverOverviewPayload = async ({ driver, query = {} }) => {
     limit,
   });
 
-  const cachedOverview = await cacheService.get(overviewCacheKey);
-  if (cachedOverview) {
-    return {
-      data: {
-        ...cachedOverview.data,
-        driver: formatDriverPayload(driver),
-      },
-      meta: cachedOverview.meta,
-    };
+  if (!forceRefresh) {
+    const cachedOverview = await cacheService.get(overviewCacheKey);
+    if (cachedOverview) {
+      return {
+        data: {
+          ...cachedOverview.data,
+          driver: formatDriverPayload(driver),
+        },
+        meta: cachedOverview.meta,
+      };
+    }
   }
 
   const [branches, facetResult] = await Promise.all([
@@ -225,6 +227,7 @@ const buildDriverOverviewPayload = async ({ driver, query = {} }) => {
                 cashAmount: 1,
                 onlineAmount: 1,
                 foodOption: 1,
+                commissionStatus: 1,
                 entryDate: 1,
                 businessDate: 1,
                 notes: 1,
@@ -277,7 +280,7 @@ const buildDriverOverviewPayload = async ({ driver, query = {} }) => {
     },
   };
 
-  void cacheService.set(overviewCacheKey, result, 45);
+  void cacheService.set(overviewCacheKey, result, 15);
   return result;
 };
 
@@ -387,9 +390,18 @@ const logoutDriver = asyncHandler(async (req, res) => {
  * GET /api/driver-app/overview
  */
 const getDriverOverview = asyncHandler(async (req, res) => {
+  const forceRefresh =
+    String(req.query.refresh || '').toLowerCase() === 'true' ||
+    Boolean(req.query._t) ||
+    String(req.headers['cache-control'] || '').toLowerCase().includes('no-cache');
+
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+
   const { data, meta } = await buildDriverOverviewPayload({
     driver: req.driver,
     query: req.query,
+    forceRefresh,
   });
 
   return ApiResponse.send(res, 200, 'Driver overview fetched successfully.', data, meta);

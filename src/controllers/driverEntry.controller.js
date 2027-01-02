@@ -6,7 +6,14 @@ const ApiError = require('../utils/ApiError');
 const ApiResponse = require('../utils/ApiResponse');
 const asyncHandler = require('../utils/asyncHandler');
 const cacheKeys = require('../utils/cacheKeys');
-const { COUNTERS, ENTRY_TYPES, FOOD_OPTIONS, ROLES, SOCKET_EVENTS } = require('../constants/hotel');
+const {
+  COUNTERS,
+  ENTRY_TYPES,
+  FOOD_OPTIONS,
+  COMMISSION_STATUSES,
+  ROLES,
+  SOCKET_EVENTS,
+} = require('../constants/hotel');
 const { runInTransaction } = require('../utils/transaction');
 const { getBusinessDateString, parseDateRangeBounds } = require('../utils/dateUtils');
 const { getNextSequenceValue } = require('../services/counter.service');
@@ -44,6 +51,13 @@ const createEntry = asyncHandler(async (req, res) => {
   const rawFoodOption = req.body.foodOption ? String(req.body.foodOption).trim().toUpperCase() : '';
   const foodOption =
     rawFoodOption === FOOD_OPTIONS.FOOD ? FOOD_OPTIONS.FOOD : FOOD_OPTIONS.WITHOUT_FOOD;
+  const rawCommissionStatus = req.body.commissionStatus
+    ? String(req.body.commissionStatus).trim().toUpperCase()
+    : '';
+  const commissionStatus =
+    rawCommissionStatus === COMMISSION_STATUSES.APPROVED
+      ? COMMISSION_STATUSES.APPROVED
+      : COMMISSION_STATUSES.PENDING;
   const rawDate = req.body.entryDate || req.body.date || new Date();
   const entryDate = new Date(rawDate);
 
@@ -92,6 +106,7 @@ const createEntry = asyncHandler(async (req, res) => {
           cashAmount,
           onlineAmount,
           foodOption,
+          commissionStatus,
           entryDate,
           businessDate,
           notes: notes ? String(notes).trim() : '',
@@ -117,6 +132,7 @@ const createEntry = asyncHandler(async (req, res) => {
         cashAmount,
         onlineAmount,
         foodOption,
+        commissionStatus,
         businessDate,
       },
       ipAddress: req.ip || '',
@@ -129,7 +145,7 @@ const createEntry = asyncHandler(async (req, res) => {
     };
   });
 
-  void cacheService.invalidateEntryCaches(driverId);
+  await cacheService.invalidateEntryCaches(driverId);
 
   emitDriverEntryEvent(SOCKET_EVENTS.ENTRY_CREATED, createdResult);
   emitDashboardUpdated({
@@ -331,6 +347,16 @@ const buildEntryFilter = async ({ query, user, allowCrossBranchForDriverProfile 
 
   if (query.entryType) {
     filter.entryType = String(query.entryType).toUpperCase();
+  }
+
+  if (query.commissionStatus) {
+    const status = String(query.commissionStatus).trim().toUpperCase();
+    if (status === COMMISSION_STATUSES.APPROVED) {
+      filter.commissionStatus = COMMISSION_STATUSES.APPROVED;
+    } else if (status === COMMISSION_STATUSES.PENDING) {
+      // Match both explicit PENDING and legacy entries created before commissionStatus existed
+      filter.commissionStatus = { $ne: COMMISSION_STATUSES.APPROVED };
+    }
   }
 
   const dateBounds = parseDateRangeBounds(query.startDate, query.endDate);
@@ -651,6 +677,17 @@ const updateEntry = asyncHandler(async (req, res) => {
     entry.foodOption =
       rawFoodOption === FOOD_OPTIONS.FOOD ? FOOD_OPTIONS.FOOD : FOOD_OPTIONS.WITHOUT_FOOD;
   }
+  if (
+    req.body.commissionStatus !== undefined &&
+    req.body.commissionStatus !== null &&
+    req.body.commissionStatus !== ''
+  ) {
+    const rawStatus = String(req.body.commissionStatus).trim().toUpperCase();
+    entry.commissionStatus =
+      rawStatus === COMMISSION_STATUSES.APPROVED
+        ? COMMISSION_STATUSES.APPROVED
+        : COMMISSION_STATUSES.PENDING;
+  }
   if (req.body.notes !== undefined) {
     entry.notes = req.body.notes ? String(req.body.notes).trim() : '';
   }
@@ -675,11 +712,12 @@ const updateEntry = asyncHandler(async (req, res) => {
       cashAmount,
       onlineAmount,
       foodOption: entry.foodOption,
+      commissionStatus: entry.commissionStatus,
     },
     ipAddress: req.ip || '',
   });
 
-  void cacheService.invalidateEntryCaches(entry.driverId);
+  await cacheService.invalidateEntryCaches(entry.driverId);
 
   emitDriverEntryEvent(SOCKET_EVENTS.ENTRY_UPDATED, updatedPopulated);
   emitDashboardUpdated({
@@ -724,7 +762,7 @@ const deleteEntry = asyncHandler(async (req, res) => {
     ipAddress: req.ip || '',
   });
 
-  void cacheService.invalidateEntryCaches(entry.driverId);
+  await cacheService.invalidateEntryCaches(entry.driverId);
 
   emitDriverEntryEvent(SOCKET_EVENTS.ENTRY_DELETED, {
     _id: String(entry._id),

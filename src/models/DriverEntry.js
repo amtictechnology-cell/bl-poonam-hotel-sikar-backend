@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { ENTRY_TYPES, FOOD_OPTIONS } = require('../constants/hotel');
+const { ENTRY_TYPES, FOOD_OPTIONS, COMMISSION_STATUSES } = require('../constants/hotel');
 
 const driverEntrySchema = new mongoose.Schema(
   {
@@ -61,6 +61,11 @@ const driverEntrySchema = new mongoose.Schema(
       type: String,
       enum: [FOOD_OPTIONS.FOOD, FOOD_OPTIONS.WITHOUT_FOOD],
       default: FOOD_OPTIONS.WITHOUT_FOOD,
+    },
+    commissionStatus: {
+      type: String,
+      enum: [COMMISSION_STATUSES.PENDING, COMMISSION_STATUSES.APPROVED],
+      default: COMMISSION_STATUSES.PENDING,
     },
     entryDate: {
       type: Date,

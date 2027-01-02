@@ -13,6 +13,10 @@ module.exports = {
     FOOD: 'FOOD',
     WITHOUT_FOOD: 'WITHOUT_FOOD',
   },
+  COMMISSION_STATUSES: {
+    PENDING: 'PENDING',
+    APPROVED: 'APPROVED',
+  },
   COUNTERS: {
     DRIVER_GLOBAL_SEQUENCE: 'driver_global_sequence',
     DRIVER_ENTRY_SEQUENCE: 'driver_entry_sequence',

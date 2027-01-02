@@ -10,7 +10,7 @@ const buildEntriesExcelBuffer = async ({ entries, title = 'BL Poonam Hotel - Dri
   });
 
   // Title Row
-  sheet.mergeCells('A1:N1');
+  sheet.mergeCells('A1:O1');
   const titleCell = sheet.getCell('A1');
   titleCell.value = title;
   titleCell.font = { size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -19,7 +19,7 @@ const buildEntriesExcelBuffer = async ({ entries, title = 'BL Poonam Hotel - Dri
   sheet.getRow(1).height = 28;
 
   // Meta Row
-  sheet.mergeCells('A2:N2');
+  sheet.mergeCells('A2:O2');
   const metaParts = [`Generated: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`];
   if (meta.branchName) metaParts.push(`Branch Scope: ${meta.branchName}`);
   if (meta.driverName) metaParts.push(`Driver: ${meta.driverName} (#${meta.serialNumber || ''})`);
@@ -47,6 +47,7 @@ const buildEntriesExcelBuffer = async ({ entries, title = 'BL Poonam Hotel - Dri
     'Cash (INR)',
     'Online (INR)',
     'Food',
+    'Status',
     'Created By',
     'Created Time',
   ];
@@ -95,6 +96,7 @@ const buildEntriesExcelBuffer = async ({ entries, title = 'BL Poonam Hotel - Dri
       cash,
       online,
       entry.foodOption === 'FOOD' ? 'Food' : 'Without Food',
+      entry.commissionStatus === 'APPROVED' ? 'Approved' : 'Pending',
       entry.createdByName || '-',
       entry.createdAt
         ? new Date(entry.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
@@ -133,6 +135,7 @@ const buildEntriesExcelBuffer = async ({ entries, title = 'BL Poonam Hotel - Dri
     '',
     '',
     '',
+    '',
   ]);
   totalRow.height = 24;
   totalRow.eachCell((cell, colNumber) => {
@@ -148,7 +151,7 @@ const buildEntriesExcelBuffer = async ({ entries, title = 'BL Poonam Hotel - Dri
     }
   });
 
-  const widths = [14, 14, 12, 14, 14, 22, 16, 18, 18, 16, 16, 15, 20, 24];
+  const widths = [14, 14, 12, 14, 14, 22, 16, 18, 18, 16, 16, 15, 14, 20, 24];
   sheet.columns.forEach((col, idx) => {
     col.width = widths[idx] || 16;
   });

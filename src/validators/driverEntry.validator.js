@@ -1,5 +1,5 @@
 const { body, param, query } = require('express-validator');
-const { ENTRY_TYPES, FOOD_OPTIONS } = require('../constants/hotel');
+const { ENTRY_TYPES, FOOD_OPTIONS, COMMISSION_STATUSES } = require('../constants/hotel');
 
 const validateNonNegativeAmount = (field) =>
   body(field)
@@ -40,6 +40,12 @@ const createEntryValidator = [
     .customSanitizer((val) => String(val).trim().toUpperCase())
     .isIn([FOOD_OPTIONS.FOOD, FOOD_OPTIONS.WITHOUT_FOOD])
     .withMessage('foodOption must be FOOD or WITHOUT_FOOD.'),
+
+  body('commissionStatus')
+    .optional({ nullable: true, checkFalsy: true })
+    .customSanitizer((val) => String(val).trim().toUpperCase())
+    .isIn([COMMISSION_STATUSES.PENDING, COMMISSION_STATUSES.APPROVED])
+    .withMessage('commissionStatus must be PENDING or APPROVED.'),
 
   body('entryDate')
     .optional({ nullable: true, checkFalsy: true })
@@ -115,6 +121,12 @@ const updateEntryValidator = [
     .isIn([FOOD_OPTIONS.FOOD, FOOD_OPTIONS.WITHOUT_FOOD])
     .withMessage('foodOption must be FOOD or WITHOUT_FOOD.'),
 
+  body('commissionStatus')
+    .optional({ nullable: true, checkFalsy: true })
+    .customSanitizer((val) => String(val).trim().toUpperCase())
+    .isIn([COMMISSION_STATUSES.PENDING, COMMISSION_STATUSES.APPROVED])
+    .withMessage('commissionStatus must be PENDING or APPROVED.'),
+
   body('entryDate')
     .optional({ nullable: true, checkFalsy: true })
     .isISO8601()
@@ -148,6 +160,11 @@ const listEntriesValidator = [
     .customSanitizer((val) => String(val).toUpperCase())
     .isIn([ENTRY_TYPES.NORMAL, ENTRY_TYPES.QUICK])
     .withMessage('entryType must be NORMAL or QUICK.'),
+  query('commissionStatus')
+    .optional({ checkFalsy: true })
+    .customSanitizer((val) => String(val).toUpperCase())
+    .isIn([COMMISSION_STATUSES.PENDING, COMMISSION_STATUSES.APPROVED])
+    .withMessage('commissionStatus must be PENDING or APPROVED.'),
   query('startDate').optional({ checkFalsy: true }).isISO8601().withMessage('Invalid startDate.'),
   query('endDate').optional({ checkFalsy: true }).isISO8601().withMessage('Invalid endDate.'),
 ];

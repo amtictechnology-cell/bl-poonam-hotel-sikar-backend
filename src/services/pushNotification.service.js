@@ -14,26 +14,20 @@ const formatAmount = (value) => {
 };
 
 const buildEntryNotificationContent = (entry) => {
-  const branchName = entry.branchName || 'BL Poonam Hotel';
-  const srNo = entry.entrySerialNumber || '';
+  const branchName = entry.branchName || 'B.L. Poonam Hotel';
+  const commission = formatAmount(entry.commissionAmount);
+  const foodLabel = entry.foodOption === FOOD_OPTIONS.FOOD ? 'Food' : 'Without Food';
 
   if (entry.entryType === ENTRY_TYPES.QUICK) {
     return {
-      title: `Quick Entry #${srNo} — ${branchName}`,
-      body: `Aapki arrival entry ${branchName} branch par darj ho gayi hai.`,
+      title: 'B.L. Poonam Hotel',
+      body: `New Commission Entry on your app • ${branchName}`,
     };
   }
 
-  const party = formatAmount(entry.partyAmount);
-  const commission = formatAmount(entry.commissionAmount);
-  const isOnlineOnly = Number(entry.onlineAmount || 0) > 0 && Number(entry.cashAmount || 0) === 0;
-  const isSplit = Number(entry.onlineAmount || 0) > 0 && Number(entry.cashAmount || 0) > 0;
-  const paymentMode = isSplit ? 'Cash+Online' : isOnlineOnly ? 'Online' : 'Cash';
-  const foodLabel = entry.foodOption === FOOD_OPTIONS.FOOD ? 'Food' : 'Without Food';
-
   return {
-    title: `New Entry #${srNo} — ${branchName}`,
-    body: `Party: ₹${party} | Commission: ₹${commission} (${paymentMode}, ${foodLabel})`,
+    title: 'B.L. Poonam Hotel',
+    body: `New Commission Entry on your app • ₹${commission} (${branchName}, ${foodLabel})`,
   };
 };
 
@@ -64,6 +58,7 @@ const sendDriverEntryNotification = async (driverId, entry) => {
       : [];
 
     if (tokens.length === 0) {
+      console.info(`[Push] Skipped for driver ${driverId} — no registered Expo push tokens.`);
       return { sent: 0, skipped: 'no_tokens' };
     }
 
@@ -81,7 +76,6 @@ const sendDriverEntryNotification = async (driverId, entry) => {
         entrySerialNumber: entry.entrySerialNumber,
         entryType: entry.entryType,
         branchName: entry.branchName,
-        partyAmount: Number(entry.partyAmount || 0),
         commissionAmount: Number(entry.commissionAmount || 0),
         businessDate: entry.businessDate || '',
       },
@@ -130,6 +124,9 @@ const sendDriverEntryNotification = async (driverId, entry) => {
       await removeStaleTokens(driverId, staleTokens);
     }
 
+    console.info(
+      `[Push] Driver ${driverId} (${driver?.name || 'unknown'}): sent=${sentCount}, pruned=${staleTokens.length}`
+    );
     return { sent: sentCount, pruned: staleTokens.length };
   } catch (err) {
     console.error('[Push] Failed to send driver entry notification:', err.message);
